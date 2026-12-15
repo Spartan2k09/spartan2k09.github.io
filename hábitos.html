@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis hábitos</title>
+<meta name="claude:search" content="Seguimiento de hábitos diarios en español, muy colorido. Cada hábito tiene su color y su emoji, se marcan los días de la semana, hay rachas y una barra de segmentos con el progreso de hoy. Incluye hábitos comunes para añadir con un toque. Parecido a un habit tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDE7FF; --ink:#1E1245; --muted:#6B5F94; --line:#D3C8F5; --panel:#FFFFFF;
+  --accent:#FF4F8B; --danger:#D6213B;
+  --display:"Bricolage Grotesque","Arial Black",Arial,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#170C33; --ink:#F4EEFF; --muted:#A99BD6; --line:#3A2A70; --panel:#241548;
+    --accent:#FF7EB6; --danger:#FF7B8E; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#170C33; --ink:#F4EEFF; --muted:#A99BD6; --line:#3A2A70; --panel:#241548;
+  --accent:#FF7EB6; --danger:#FF7B8E; color-scheme:dark;
+}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;min-height:100%}
+.top{height:14px;background:linear-gradient(90deg,#FF6B5B,#FF9F1C,#FFD23F,#8BD84B,#2EC4B6,#4CC9F0,#9B7BFF,#FF7EB6)}
+.wrap{max-width:760px;margin:0 auto;padding:26px 16px 64px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,9vw,4rem);line-height:.95;margin:0;letter-spacing:-.03em}
+.sub{color:var(--muted);margin:8px 0 0;text-transform:capitalize}
+.score{font-family:var(--display);font-weight:800;font-size:2.6rem;line-height:1;text-align:right}
+.score small{display:block;font-family:var(--body);font-weight:400;font-size:.9rem;color:var(--muted);margin-top:4px}
+.seg{display:flex;gap:6px;height:14px;margin-bottom:24px}
+.seg i{flex:1;border-radius:99px;background:var(--line);transition:background .25s}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.nav .range{font-weight:600;flex:1}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ghost{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:6px 12px}
+.ghost:hover{border-color:var(--accent)}
+.card{--c:#9B7BFF;background:color-mix(in srgb,var(--c) 16%,var(--panel));border:2px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:22px;padding:14px 14px 12px;margin-bottom:14px}
+.ctop{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.emo{flex:none;width:46px;height:46px;border-radius:16px;background:var(--c);display:grid;place-items:center;font-size:1.5rem;transform:rotate(-6deg)}
+.name{flex:1;min-width:0;font-family:var(--display);font-weight:800;font-size:1.2rem;line-height:1.15;overflow-wrap:anywhere}
+.name small{display:block;font-family:var(--body);font-weight:600;font-size:.82rem;color:var(--muted);margin-top:2px}
+.del{font-size:.8rem;color:var(--muted);background:none;border:0;padding:6px}
+.del:hover,.del.ask{color:var(--danger);text-decoration:underline}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.78rem;color:var(--muted)}
+.day.today{color:var(--ink);font-weight:600}
+.cell{width:100%;max-width:46px;aspect-ratio:1;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--c) 70%,transparent);background:var(--panel);display:grid;place-items:center;color:#1E1245;transition:background .15s,transform .15s}
+.cell:hover{background:color-mix(in srgb,var(--c) 30%,var(--panel))}
+.cell.on{background:var(--c);border-color:var(--c)}
+.cell.on:active{transform:scale(.88)}
+.cell.today:not(.on){border-style:dashed;border-width:3px}
+.cell.future{opacity:.35;cursor:default}
+.cell svg{width:55%;height:55%;opacity:0}
+.cell.on svg{opacity:1}
+.sug{margin:26px 0 10px;font-family:var(--display);font-weight:800;font-size:1.25rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{--c:#9B7BFF;background:color-mix(in srgb,var(--c) 30%,var(--panel));border:2px solid var(--c);border-radius:99px;padding:6px 14px;font-weight:600;font-size:.92rem}
+.chip:hover{background:var(--c);color:#1E1245}
+form.add{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+input{flex:1;min-width:200px;font:inherit;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+input:focus{outline:none;border-color:var(--accent)}
+.primary{background:var(--accent);color:#1E1245;border:0;border-radius:14px;padding:12px 20px;font-weight:600}
+.primary:hover{filter:brightness(1.08)}
+.empty{padding:26px 16px;color:var(--muted);text-align:center;border:2px dashed var(--line);border-radius:22px;margin-bottom:14px}
+.note{margin-top:28px;color:var(--muted);font-size:.85rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"></div>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Mis hábitos</h1>
+      <p class="sub" id="fecha"></p>
+    </div>
+    <div class="score"><span id="hoy">0/0</span><small>cumplidos hoy</small></div>
+  </header>
+  <div class="seg" id="seg" role="img" aria-label="Progreso de hoy"></div>
+
+  <div class="nav">
+    <button class="ghost" id="prev" aria-label="Semana anterior">‹</button>
+    <div class="range" id="range"></div>
+    <button class="ghost" id="hoyBtn">Esta semana</button>
+    <button class="ghost" id="next" aria-label="Semana siguiente">›</button>
+  </div>
+
+  <div id="list"></div>
+
+  <h2 class="sug" id="sugT">Hábitos comunes</h2>
+  <div class="chips" id="chips"></div>
+
+  <form class="add" id="form">
+    <input id="nuevo" maxlength="60" placeholder="Escribe el tuyo" aria-label="Nombre del hábito" autocomplete="off">
+    <button class="primary" type="submit">Añadir hábito</button>
+  </form>
+  <p class="note">Tus hábitos se guardan en este navegador.</p>
+</div>
+
+<script>
+(function(){
+  var KEY="habitos-v1", habits=[], offset=0, askId=null;
+  var COLORS=["#FF6B5B","#FF9F1C","#FFD23F","#8BD84B","#2EC4B6","#4CC9F0","#9B7BFF","#FF7EB6"];
+  var COMUNES=[
+    ["Beber 2 litros de agua","💧"],["Hacer ejercicio","🏃"],["Leer 20 minutos","📖"],
+    ["Meditar","🧘"],["Dormir 8 horas","😴"],["Caminar 10.000 pasos","🚶"],
+    ["Comer fruta","🍎"],["Estirar","🤸"],["Escribir un diario","✍️"],
+    ["Sin móvil antes de dormir","📵"],["Tomar vitaminas","💊"],["Practicar un idioma","🌍"],
+    ["Ordenar la casa","🧺"],["Ahorrar algo","💰"],["Tocar la guitarra","🎸"]
+  ];
+  try{ var raw=localStorage.getItem(KEY); if(raw) habits=JSON.parse(raw)||[]; }catch(e){ habits=[]; }
+  habits.forEach(function(h,i){ if(h.c==null) h.c=i%COLORS.length; if(!h.emoji) h.emoji="✨"; });
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(habits)); }catch(e){} }
+
+  var DIAS=["L","M","X","J","V","S","D"];
+  function pad(n){return n<10?"0"+n:""+n}
+  function key(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+  function today(){var d=new Date();d.setHours(0,0,0,0);return d}
+  function monday(base,off){var d=new Date(base);var w=(d.getDay()+6)%7;d.setDate(d.getDate()-w+off*7);return d}
+  function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
+  function esc(s){return s.replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  var CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  function streak(h){
+    var d=today(), n=0;
+    if(!h.done[key(d)]) d=addDays(d,-1);
+    while(h.done[key(d)]){ n++; d=addDays(d,-1); }
+    return n;
+  }
+  function addHabit(name,emoji){
+    habits.push({id:"h"+Date.now().toString(36)+Math.floor(Math.random()*1e4),name:name,emoji:emoji||"✨",c:habits.length%COLORS.length,done:{}});
+    save(); render();
+  }
+
+  function render(){
+    var t=today(), tk=key(t), start=monday(t,offset), end=addDays(start,6);
+    document.getElementById("fecha").textContent=t.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
+    document.getElementById("range").textContent=start.toLocaleDateString("es-ES",{day:"numeric",month:"short"})+" – "+end.toLocaleDateString("es-ES",{day:"numeric",month:"short"});
+
+    var done=habits.filter(function(h){return h.done[tk]}).length;
+    document.getElementById("hoy").textContent=done+"/"+habits.length;
+    var seg=document.getElementById("seg");
+    seg.setAttribute("aria-label","Progreso de hoy: "+done+" de "+habits.length);
+    seg.innerHTML=habits.length?habits.map(function(h){
+      return '<i style="'+(h.done[tk]?'background:'+COLORS[h.c%COLORS.length]:'')+'"></i>';
+    }).join(""):'<i></i>';
+
+    var html="";
+    if(!habits.length) html='<div class="empty">Aún no hay hábitos. Toca uno de los comunes de abajo o escribe el tuyo.</div>';
+    habits.forEach(function(h){
+      var s=streak(h), col=COLORS[h.c%COLORS.length];
+      html+='<div class="card" style="--c:'+col+'"><div class="ctop"><div class="emo" aria-hidden="true">'+h.emoji+'</div>'+
+        '<div class="name">'+esc(h.name)+'<small>'+(s>0?'🔥 Racha de '+s+(s===1?' día':' días'):'Sin racha todavía')+'</small></div>'+
+        '<button class="del'+(askId===h.id?' ask':'')+'" data-del="'+h.id+'">'+(askId===h.id?'¿Seguro?':'Borrar')+'</button></div><div class="days">';
+      for(var i=0;i<7;i++){
+        var d=addDays(start,i), k=key(d), on=!!h.done[k], fut=d>t, isT=k===tk;
+        html+='<div class="day'+(isT?' today':'')+'"><span>'+DIAS[i]+' '+d.getDate()+'</span>'+
+          '<button class="cell'+(on?' on':'')+(isT?' today':'')+(fut?' future':'')+'" data-id="'+h.id+'" data-k="'+k+'"'+(fut?' disabled':'')+
+          ' aria-pressed="'+on+'" aria-label="'+esc(h.name)+', '+d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric"})+'">'+CHECK+'</button></div>';
+      }
+      html+='</div></div>';
+    });
+    document.getElementById("list").innerHTML=html;
+
+    var have=habits.map(function(h){return h.name});
+    var libres=COMUNES.map(function(c,i){return {n:c[0],e:c[1],i:i}}).filter(function(c){return have.indexOf(c.n)<0});
+    document.getElementById("sugT").style.display=libres.length?"":"none";
+    document.getElementById("chips").innerHTML=libres.map(function(c){
+      return '<button class="chip" style="--c:'+COLORS[c.i%COLORS.length]+'" data-i="'+c.i+'">'+c.e+' '+esc(c.n)+'</button>';
+    }).join("");
+  }
+
+  document.getElementById("list").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    if(b.dataset.k){
+      var h=habits.find(function(x){return x.id===b.dataset.id});
+      if(h){ if(h.done[b.dataset.k]) delete h.done[b.dataset.k]; else h.done[b.dataset.k]=1; save(); askId=null; render(); }
+    } else if(b.dataset.del){
+      if(askId===b.dataset.del){ habits=habits.filter(function(x){return x.id!==askId}); askId=null; save(); }
+      else askId=b.dataset.del;
+      render();
+    }
+  });
+  document.getElementById("chips").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    var c=COMUNES[+b.dataset.i]; addHabit(c[0],c[1]);
+  });
+  document.getElementById("prev").onclick=function(){offset--;render()};
+  document.getElementById("next").onclick=function(){offset++;render()};
+  document.getElementById("hoyBtn").onclick=function(){offset=0;render()};
+  document.getElementById("form").addEventListener("submit",function(e){
+    e.preventDefault();
+    var i=document.getElementById("nuevo"), v=i.value.trim(); if(!v) return;
+    i.value="";
+    function norm(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ").trim()}
+    var nv=norm(v), m=null;
+    COMUNES.forEach(function(c){var nc=norm(c[0]); if(!m&&(nv===nc||(nv.length>=4&&nc.indexOf(nv)===0)||(nv.indexOf(nc)===0))) m=c;});
+    if(m){
+      if(habits.some(function(h){return norm(h.name)===norm(m[0])})) return;
+      addHabit(m[0],m[1]);
+    } else addHabit(v,"✨");
+  });
+  render();
+})();
+</script>
+</body>
+</html>

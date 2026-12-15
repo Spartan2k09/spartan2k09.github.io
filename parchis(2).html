@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parchís</title>
+<style>
+:root{--bg:#f3eee4;--fg:#222;--card:#fff;--line:#0003;--cell:#fffdf7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1b19;--fg:#eee;--card:#2b2825;--line:#fff3;--cell:#3b3733;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1b19;--fg:#eee;--card:#2b2825;--line:#fff3;--cell:#3b3733;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start;padding:12px}
+#tab{position:relative;width:min(94vw,calc(100vh - 40px),640px);aspect-ratio:1;container-type:inline-size;background:var(--card);border-radius:12px;box-shadow:0 6px 24px #0004;overflow:hidden}
+.c{position:absolute;width:calc(100%/19);height:calc(100%/19);box-sizing:border-box;border:1px solid var(--line);background:var(--cell);display:grid;place-items:center;font-size:2.6cqw;color:#0009}
+.house{position:absolute;border-radius:10%;border:2px solid #0004;box-sizing:border-box}
+.c.spot{background:#fffb;border-radius:50%;border:2px solid #0003}
+#centro{position:absolute;left:calc(800%/19);top:calc(800%/19);width:calc(300%/19);height:calc(300%/19);background:conic-gradient(from -45deg,#e53935 0 25%,#2eaa4a 0 50%,#f5c518 0 75%,#2f7de1 0 100%);border:2px solid #0005;box-sizing:border-box}
+.f{position:absolute;width:4.4%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(var(--s,1));transition:left .15s ease,top .15s ease;border:2px solid #fff9;box-sizing:border-box;box-shadow:0 2px 4px #0007,inset 0 -3px 4px #0005,inset 0 2px 3px #fff9;z-index:3}
+.f.mov{cursor:pointer;z-index:4;animation:pulso .8s infinite}
+@keyframes pulso{50%{box-shadow:0 0 0 .7cqw #fff,0 0 2cqw 1cqw gold}}
+.panel{width:min(94vw,290px);display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 2px 10px #0003}
+#turno{font-weight:700;padding:8px 12px;border-radius:8px;color:#fff;text-shadow:0 1px 2px #0008}
+#dado{width:76px;height:76px;background:#fff;border-radius:16px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:11px;box-sizing:border-box;box-shadow:0 4px 10px #0005,inset 0 -4px 6px #0002;cursor:pointer}
+#dado i{border-radius:50%}#dado i.p{background:#222}
+#dado.gira{animation:giro .45s linear infinite}
+@keyframes giro{to{transform:rotate(360deg) scale(1.15)}}
+button{font:inherit;font-weight:700;padding:10px 16px;border:0;border-radius:10px;background:#2f7de1;color:#fff;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+#log{max-height:190px;overflow:auto;font-size:13px}
+#log div{padding:3px 6px;margin:2px 0;border-left:4px solid #888}
+.ov{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.ov.h{display:none}.ov .card{text-align:center;min-width:min(86vw,300px)}
+.row{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:6px 10px;border-left:6px solid;background:#8881;border-radius:6px}
+select{font:inherit;padding:4px}
+</style></head><body>
+<div class="app">
+ <div id="tab"></div>
+ <div class="panel">
+  <div class="card"><div id="turno">—</div><p id="msg" style="margin:10px 0 0"></p></div>
+  <div class="card" style="display:flex;gap:14px;align-items:center"><div id="dado" title="Tirar dado"></div><button id="btnTirar">Tirar dado</button></div>
+  <div class="card"><b>Registro</b><div id="log"></div></div>
+ </div>
+</div>
+<div class="ov" id="ini"><div class="card"><h1 style="margin:0 0 6px">Parchís</h1><p>Elige quién juega con cada color</p><div id="sel"></div><p id="err" style="color:#e53935;min-height:1.2em"></p><button id="go">Empezar</button></div></div>
+<div class="ov h" id="fin"><div class="card"><h1 id="gana" style="margin:0 0 12px"></h1><button id="again">Jugar otra vez</button></div></div>
+<script>
+// ===== Datos del tablero =====
+const COL=[{n:'Amarillo',h:'#f5c518'},{n:'Azul',h:'#2f7de1'},{n:'Rojo',h:'#e53935'},{n:'Verde',h:'#2eaa4a'}];
+// rota una casilla [fila,col] 90º en sentido horario k veces (cuadrícula 19x19)
+const rot=(p,k)=>{let [r,c]=p;for(let i=0;i<k;i++)[r,c]=[c,18-r];return [r,c]};
+// recorrido de 68 casillas: por brazo, 8 de ida, 1 punta, 8 de vuelta
+const L0=[];for(let k=0;k<4;k++){const l=[];for(let r=11;r<=18;r++)l.push([r,10]);l.push([18,9]);for(let r=18;r>=11;r--)l.push([r,8]);l.forEach(p=>L0.push(rot(p,k)))}
+const CIR=Array.from({length:68},(_,i)=>L0[(i+9)%68]);
+const seguro=i=>[4,11,16].includes(i%17);          // 12 casillas seguras (las salidas son 17c+4)
+const PAS=[0,1,2,3].map(c=>Array.from({length:7},(_,j)=>rot([17-j,9],c)));
+const META=[0,1,2,3].map(c=>rot([10,9],c));
+const CASA=[0,1,2,3].map(c=>[[13,2],[13,5],[16,2],[16,5]].map(p=>rot(p,c)));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const $=id=>document.getElementById(id);
+const B=$('tab');
+let S={pl:[]};
+
+// ===== Dibujo del tablero (una sola vez) =====
+function cel(r,c,cls,html,bg){const d=document.createElement('div');d.className='c '+cls;d.style.left=c*100/19+'%';d.style.top=r*100/19+'%';if(bg)d.style.background=bg;if(html)d.textContent=html;B.appendChild(d)}
+for(let c=0;c<4;c++){
+ const a=rot([11,0],c),b=rot([18,7],c),r0=Math.min(a[0],b[0]),r1=Math.max(a[0],b[0]),c0=Math.min(a[1],b[1]),c1=Math.max(a[1],b[1]);
+ const h=document.createElement('div');h.className='house';h.style.cssText=`left:${c0*100/19}%;top:${r0*100/19}%;width:${(c1-c0+1)*100/19}%;height:${(r1-r0+1)*100/19}%;background:${COL[c].h}cc`;B.appendChild(h);
+ CASA[c].forEach(p=>cel(p[0],p[1],'spot'));
+}
+CIR.forEach((p,i)=>{const sal=i%17===4;cel(p[0],p[1],'',seguro(i)?'★':'',sal?COL[Math.floor(i/17)].h:'')});
+PAS.forEach((a,c)=>a.forEach(p=>cel(p[0],p[1],'','',COL[c].h+'bb')));
+const ce=document.createElement('div');ce.id='centro';B.appendChild(ce);
+
+// ===== Estado y consultas =====
+const cur=()=>S.pl[S.turno];
+// fichas que ocupan una casilla del recorrido: [[jugador,índice],...]
+function ocup(cell){const o=[];S.pl.forEach(pl=>pl.f.forEach((p,i)=>{if(p>=0&&p<=63&&(pl.s+p)%68===cell)o.push([pl,i])}));return o}
+// dos o más fichas en una casilla forman barrera
+const comprobarBarrera=cell=>{const o=ocup(cell);return o.length===2&&o[0][0]===o[1][0]}; // barrera = 2 fichas del MISMO color
+// devuelve la ficha rival que se comería al caer en la casilla (o null)
+function comprobarCaptura(pl,cell,salida){const o=ocup(cell);return(o.length===1&&o[0][0]!==pl&&(!seguro(cell)||salida))?o[0]:null}
+// comprueba si la ficha i puede mover d casillas; devuelve {cap} o null
+function simula(pl,i,d){
+ const p=pl.f[i];if(p===71)return null;
+ if(p<0){if(d!==5||S.esBonus)return null;if(comprobarBarrera(pl.s))return null;const riv=ocup(pl.s).find(x=>x[0]!==pl);return{cap:riv||null}} // salida: barrera la bloquea; un rival se come aunque sea segura
+ if(p+d>71)return null;
+ for(let s=1;s<=d&&p+s<=63;s++)if(comprobarBarrera((pl.s+p+s)%68))return null;
+ if(p+d<=63&&ocup((pl.s+p+d)%68).length>=2)return null; // casilla llena (máx. 2 fichas)
+ return{cap:p+d<=63?comprobarCaptura(pl,(pl.s+p+d)%68,false):null};
+}
+function movimientosPosibles(pl,d){const m=[];pl.f.forEach((_,i)=>{const r=simula(pl,i,d);if(r)m.push({i,cap:r.cap})});return m}
+// reglas obligatorias: con 5 hay que sacar ficha; con 6 hay que abrir una barrera propia
+function movimientosObligatorios(pl,d){
+ let m=movimientosPosibles(pl,d),aviso='';
+ if(S.esBonus)return{m,aviso};
+ if(S.tirada===5){const s=m.filter(x=>pl.f[x.i]<0);if(s.length){m=s;aviso='Con un 5 debes sacar ficha'}}
+ else if(S.tirada===6){const b=m.filter(x=>{const p=pl.f[x.i];return p>=0&&p<=63&&comprobarBarrera((pl.s+p)%68)});if(b.length){m=b;aviso='Con un 6 debes abrir la barrera'}}
+ return{m,aviso}}
+// los humanos siempre eligen con clic; solo los bots eligen solos
+function esperaEleccion(pl){if(pl.bot)setTimeout(botElige,800)}
+function pos(pl,i){const p=pl.f[i];return p<0?CASA[pl.c][i]:p<=63?CIR[(pl.s+p)%68]:p<71?PAS[pl.c][p-64]:META[pl.c]}
+
+// ===== Renderizado =====
+function render(){
+ const g={};
+ S.pl.forEach(pl=>pl.f.forEach((_,i)=>{const k=pos(pl,i).join(',');(g[k]=g[k]||[]).push([pl,i])}));
+ for(const k in g){const [r,c]=k.split(',').map(Number),a=g[k];a.forEach(([pl,i],n)=>{
+  const e=pl.el[i],dx=a.length>1?(n-(a.length-1)/2)*.42:0;
+  e.style.left=(c+.5+dx)*100/19+'%';e.style.top=(r+.5)*100/19+'%';e.style.setProperty('--s',a.length>2?.7:1)})}
+ const pl=cur();
+ S.pl.forEach(q=>q.el.forEach((e,i)=>e.classList.toggle('mov',S.estado==='elegir'&&q===pl&&!pl.bot&&S.moves.some(m=>m.i===i))));
+ if(pl){const t=$('turno');t.style.background=COL[pl.c].h;t.textContent='Turno: '+pl.n+(pl.bot?' (bot)':'');
+  $('msg').textContent=S.estado==='tirar'?(pl.bot?'Tira el bot…':'Tira el dado'):S.estado==='elegir'?(pl.bot?'Elige el bot…':(S.aviso?S.aviso+'. ':'')+`Elige una ficha resaltada (${S.valor} casillas)`):S.estado==='anim'?'…':'';
+  $('btnTirar').disabled=!(S.estado==='tirar'&&!pl.bot)}
+}
+function log(m,pl){const d=document.createElement('div');d.textContent=m;d.style.borderColor=pl?COL[pl.c].h:'#888';$('log').prepend(d);while($('log').children.length>40)$('log').lastChild.remove()}
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function cara(v){const d=$('dado');d.innerHTML='';for(let i=0;i<9;i++){const e=document.createElement('i');if(PIPS[v].includes(i))e.className='p';d.appendChild(e)}}
+
+// ===== Flujo del juego =====
+function iniciaTurno(){S.estado='tirar';S.moves=[];render();if(cur().bot)setTimeout(tirarDado,800)}
+function siguienteTurno(){S.seises=0;S.rep=false;S.ultima=null;S.turno=(S.turno+1)%S.pl.length;iniciaTurno()}
+
+async function tirarDado(){
+ if(S.estado!=='tirar')return;S.estado='anim';render();
+ const pl=cur();$('dado').classList.add('gira');
+ for(let t=0;t<7;t++){cara(1+Math.floor(Math.random()*6));await sleep(80)}
+ $('dado').classList.remove('gira');
+ const v=1+Math.floor(Math.random()*6);cara(v);log(`${pl.n} sacó un ${v}`,pl);
+ if(v===6&&++S.seises===3){ // tres seises seguidos: castigo
+  const u=S.ultima;if(u&&u[0]===pl&&pl.f[u[1]]>=0&&pl.f[u[1]]<=63){pl.f[u[1]]=-1;log(`${pl.n} sacó tres 6: su última ficha vuelve a casa`,pl)}else log(`${pl.n} sacó tres 6 seguidos`,pl);
+  render();await sleep(1000);siguienteTurno();return}
+ S.rep=v===6;S.esBonus=false;S.tirada=v;
+ S.valor=(v===6&&pl.f.every(x=>x>=0))?7:v; // todas fuera: el 6 vale 7
+ if(S.valor===7)log(`${pl.n} avanza 7 casillas`,pl);
+ const o=movimientosObligatorios(pl,S.valor);S.moves=o.m;S.aviso=o.aviso;
+ if(!S.moves.length){log(`${pl.n} no puede mover`,pl);await sleep(900);continuar();return}
+ if(o.aviso)log(o.aviso,pl);S.estado='elegir';render();esperaEleccion(pl);
+}
+
+async function moverFicha(pl,i){
+ const d=S.valor,r=simula(pl,i,d),f=pl.f;S.estado='anim';S.moves=[];render();
+ if(f[i]>=0&&f[i]<=63&&comprobarBarrera((pl.s+f[i])%68))log(`${pl.n} abre una barrera`,pl);
+ if(f[i]<0){f[i]=0;log(`${pl.n} sacó una ficha de casa`,pl);render();await sleep(300)}
+ else for(let s=0;s<d;s++){f[i]++;render();await sleep(150)}
+ S.ultima=[pl,i];S.bonus=0;
+ if(r.cap){const [q,j]=r.cap;q.f[j]=-1;log(`${pl.n} comió una ficha de ${q.n}`,pl);S.bonus=20}
+ if(f[i]===71){log(`${pl.n} llevó una ficha a la meta`,pl);S.bonus=10}
+ render();await sleep(350);continuar();
+}
+
+function continuar(){
+ const pl=cur();
+ if(pl.f.every(x=>x===71)){$('gana').textContent=`¡Gana ${pl.n}!`;$('gana').style.color=COL[pl.c].h;$('fin').classList.remove('h');S.estado='fin';return}
+ if(S.bonus){const b=S.bonus;S.bonus=0;const m=movimientosPosibles(pl,b);
+  if(m.length){S.valor=b;S.esBonus=true;S.aviso='';S.moves=m;S.estado='elegir';log(`${pl.n} cuenta ${b} casillas de bonificación`,pl);render();esperaEleccion(pl);return}
+  log(`${pl.n} pierde la bonificación de ${b} casillas`,pl)}
+ if(S.rep){S.rep=false;log(`${pl.n} repite turno`,pl);iniciaTurno()}else siguienteTurno();
+}
+
+// ===== IA sencilla =====
+function peligro(cell,pl){return S.pl.some(q=>q!==pl&&q.f.some((p,i)=>{if(p<0||p>63)return false;const d=(cell-(q.s+p)%68+68)%68;return d>=1&&d<=6}))}
+function puntua(pl,m){
+ const p=pl.f[m.i],np=p<0?0:p+S.valor;let s=Math.random();
+ if(m.cap)s+=100;if(np===71)s+=80;else if(np>=64)s+=40;if(p<0)s+=60;
+ if(np<=63){const c=(pl.s+np)%68;if(seguro(c))s+=15;else if(peligro(c,pl))s-=25}
+ if(p>=0&&p<=63){const c0=(pl.s+p)%68;if(!seguro(c0)&&peligro(c0,pl))s+=20}
+ return s+np/10;
+}
+function botElige(){const pl=cur();if(S.estado!=='elegir'||!pl.bot)return;
+ const m=S.moves.map(x=>[puntua(pl,x),x.i]).sort((a,b)=>b[0]-a[0])[0];moverFicha(pl,m[1])}
+
+// ===== Inicio / reinicio =====
+$('sel').innerHTML=COL.map((c,i)=>`<div class="row" style="border-color:${c.h}"><b>${c.n}</b><select id="s${i}"><option value="h">Humano</option><option value="b"${i?' selected':''}>Bot</option><option value="n">No juega</option></select></div>`).join('');
+$('go').onclick=()=>{
+ const act=[0,1,2,3].filter(c=>$('s'+c).value!=='n');
+ if(act.length<2){$('err').textContent='Tienen que jugar al menos 2.';return}
+ $('err').textContent='';document.querySelectorAll('.f').forEach(e=>e.remove());
+ S={pl:act.map(c=>({c,n:COL[c].n,bot:$('s'+c).value==='b',f:[-1,-1,-1,-1],s:17*c+4,el:[]})),turno:0,seises:0,rep:false,bonus:0,moves:[],valor:0,esBonus:false,ultima:null,estado:'anim'};
+ S.pl.forEach(pl=>{for(let i=0;i<4;i++){const e=document.createElement('div');e.className='f';e.style.background=`radial-gradient(circle at 35% 30%,#fff9,${COL[pl.c].h} 55%)`;e.style.transition='none';
+  e.onclick=()=>{if(S.estado==='elegir'&&cur()===pl&&!pl.bot&&S.moves.some(m=>m.i===i))moverFicha(pl,i)};B.appendChild(e);pl.el.push(e)}});
+ $('log').innerHTML='';cara(1);render();B.offsetWidth;S.pl.forEach(pl=>pl.el.forEach(e=>e.style.transition=''));
+ $('ini').classList.add('h');log('¡Empieza la partida!');iniciaTurno();
+};
+$('again').onclick=()=>{$('fin').classList.add('h');$('ini').classList.remove('h')};
+$('btnTirar').onclick=()=>{if(!cur().bot)tirarDado()};
+$('dado').onclick=()=>{if(S.estado==='tirar'&&!cur().bot)tirarDado()};
+cara(1);
+</script></body></html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cumple y juega</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="#inicio">🎲 Cumple y juega</a>
+    <nav>
+      <a href="#habitos" data-r="habitos">Hábitos</a>
+      <a href="#parchis" data-r="parchis">Parchís</a>
+    </nav>
+  </header>
+
+  <main id="home" class="wrap">
+    <section class="hero">
+      <div>
+        <h1>Cumple y juega</h1>
+        <p class="lead">Marca tus hábitos de hoy y date una partida de parchís cuando termines.</p>
+        <div class="hoy">
+          <div class="seg" id="seg" role="img" aria-label="Hábitos de hoy"></div>
+          <p id="premio">Cargando tu día…</p>
+        </div>
+      </div>
+      <button class="die" id="die" aria-label="Tirar el dado"></button>
+    </section>
+
+    <section class="tiles">
+      <a class="tile" href="#habitos" style="--c:#9B7BFF">
+        <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="trk" cx="50" cy="50" r="42" fill="none" stroke-width="12"/>
+          <circle class="arc" id="arc" cx="50" cy="50" r="42" fill="none" stroke-width="12" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="0 264"/>
+          <text id="ringN" x="50" y="58" text-anchor="middle" font-size="24" font-weight="800" fill="currentColor">0/0</text>
+        </svg>
+        <h2>Mis hábitos</h2>
+        <p>Marca lo de hoy, mira tu semana y cuida tus rachas.</p>
+        <span class="go">Abrir hábitos</span>
+      </a>
+
+      <a class="tile" href="#parchis" style="--c:#FFD23F">
+        <div class="mini" aria-hidden="true">
+          <span class="a"></span><span class="e"></span><span class="b"></span>
+          <span class="e"></span><span class="m">★</span><span class="e"></span>
+          <span class="d"></span><span class="e"></span><span class="c"></span>
+        </div>
+        <h2>Parchís</h2>
+        <p>De 2 a 4 jugadores, contra bots o con amigos en el mismo dispositivo.</p>
+        <span class="go">Jugar al parchís</span>
+      </a>
+    </section>
+  </main>
+
+  <section id="apps" hidden>
+    <iframe id="f-habitos" title="Mis hábitos" hidden></iframe>
+    <iframe id="f-parchis" title="Parchís" hidden></iframe>
+  </section>
+</body>
+</html>
